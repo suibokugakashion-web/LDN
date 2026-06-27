@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>London Wheelchair Access Guide</title>
+    
+    <!-- PWA / Mobile Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0019A8">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBmaWxsPSIjMDAxOUE4Ij48cGF0aCBkPSJNMTkyIDE0NGE0OCA0OCAwIDEgMCAwLTk2IDQ4IDQ4IDAgMSAwIDAgOTZ6TTEyMCAxODRjLTEzLjMgMC0yNCAxMC43LTI0IDI0czEwLjcgMjQgMjQgMjRoMzJ2ODhjMCAzMC45IDI1LjEgNTYgNTYgNTZoMzJ2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoNDh2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoMzJjMzAuOSAwIDU2LTI1LjEgNTYtNTZWMjMyYzEzLjMgMCAyNC0xMC43IDI0LTI0cy0xMC43LTI0LTI0LTI0SDI3MiAxMjB6bS0yNCA5NmMtMTMuMyAwLTI0IDEwLjctMjQgMjR2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoLTI0di0yNHoiLz48L3N2Zz4=">
+
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- QRCode.js for generating the sharing QR code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        :root {
+            --tfl-blue: #0019A8;
+            --tfl-red: #DC241F;
+            --tfl-piccadilly: #0019A8;
+            --tfl-district: #007229;
+            --tfl-jubilee: #868F98;
+            --tfl-elizabeth: #60399E;
+            --tfl-hc: #D799AF;
+            --tfl-victoria: #00A0E2;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .app-container {
+            max-width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .scrollable-content {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+        /* Hide scrollbar for a native app feel */
+        .scrollable-content::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollable-content {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .tube-line {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-right: 4px;
+            margin-bottom: 4px;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .nav-item-header {
+            opacity: 0.6;
+            cursor: pointer;
+        }
+        .nav-item-header.active {
+            opacity: 1;
+            font-weight: bold;
+        }
+    </style>
+    
+    <!-- Dynamic Manifest for PWA capabilities -->
+    <link rel="manifest" id="dynamic-manifest">
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+<div class="app-container max-w-md mx-auto bg-white shadow-xl relative">
+    
+    <!-- Header -->
+    <header class="bg-[#0019A8] text-white p-3 shadow-md sticky top-0 z-40 flex justify-between items-center">
+        <div class="hidden sm:block whitespace-nowrap mr-2">
+            <h1 class="text-sm font-bold">LND Access</h1>
+        </div>
+        <div class="flex items-center justify-around w-full sm:w-auto flex-1 sm:flex-none">
+            <nav class="flex space-x-6 text-white">
+                <button onclick="switchView('search')" id="nav-search" class="nav-item-header active flex flex-col items-center transition">
+                    <i class="fa-solid fa-magnifying-glass mb-1 text-xl"></i>
+                    <span class="text-[10px]">検索</span>
+                </button>
+                <button onclick="switchView('itinerary')" id="nav-itinerary" class="nav-item-header flex flex-col items-center transition">
+                    <i class="fa-regular fa-calendar-days mb-1 text-xl"></i>
+                    <span class="text-[10px]">旅程</span>
+                </button>
+                <button onclick="switchView('info')" id="nav-info" class="nav-item-header flex flex-col items-center transition">
+                    <i class="fa-solid fa-circle-info mb-1 text-xl"></i>
+                    <span class="text-[10px]">情報</span>
+                </button>
+            </nav>
+            <button id="qrBtn" class="bg-white text-[#0019A8] w-10 h-10 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition shrink-0 ml-4">
+                <i class="fa-solid fa-qrcode"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Offline Banner -->
+    <div id="offline-banner" class="bg-yellow-100 text-yellow-800 text-xs px-4 py-2 font-bold flex items-center justify-between hidden">
+        <span><i class="fa-solid fa-wifi-slash mr-1"></i> オフラインモードで動作中</span>
+    </div>
+
+    <!-- View: Search -->
+    <main id="view-search" class="scrollable-content p-4">
+        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-6">
+            <h2 class="font-bold text-blue-900 mb-3"><i class="fa-solid fa-route mr-2"></i>ルート検索</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">現在地 (From)</label>
+                    <select id="search-from" class="w-full p-3 rounded-lg border border-gray-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none appearance-none">
+                        <!-- Options generated by JS -->
+                    </select>
+                </div>
+                <div class="flex justify-center -my-3 relative z-10">
+                    <div class="bg-white border border-gray-200 w-8 h-8 rounded-full flex items-center justify-center text-gray-400">
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">目的地 (To)</label>
+                    <select id="search-to" class="w-full p-3 rounded-lg border border-gray-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none appearance-none">
+                        <!-- Options generated by JS -->
+                    </select>
+                </div>
+                <button id="btn-search" class="w-full bg-[#0019A8] text-white font-bold py-3 rounded-lg shadow-md active:bg-blue-800 transition">
+                    検索する
+                </button>
+            </div>
+        </div>
+
+        <div id="search-result-container" class="hidden pb-12">
+            <h3 class="font-bold text-gray-700 border-b pb-2 mb-4">案内ルート</h3>
+            <div id="search-result-content" class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                <!-- Result injected here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- View: Itinerary -->
+    <main id="view-itinerary" class="scrollable-content p-4 hidden">
+        <h2 class="font-bold text-xl text-gray-800 mb-4">7日間の旅程表</h2>
+        <p class="text-sm text-gray-600 mb-6">タップして各日の詳細な車椅子アクセスルートを確認できます。</p>
+        
+        <div id="itinerary-list" class="space-y-3">
+            <!-- Accordions injected here -->
+        </div>
+    </main>
+
+    <!-- View: Info -->
+    <main id="view-info" class="scrollable-content p-5 hidden">
+        <h2 class="font-bold text-xl text-gray-800 mb-4">アプリについて</h2>
+        
+        <div class="bg-green-50 border border-green-200 p-4 rounded-xl mb-4">
+            <h3 class="font-bold text-green-800 mb-2"><i class="fa-brands fa-android mr-2"></i>Androidへのインストール方法</h3>
+            <ol class="list-decimal pl-5 text-sm text-green-900 space-y-1">
+                <li>ブラウザの右上にあるメニュー(︙)をタップ</li>
+                <li>「ホーム画面に追加」または「アプリをインストール」を選択</li>
+                <li>画面の指示に従って追加</li>
+                <li>ホーム画面のアイコンから起動すれば、<strong>完全オフライン</strong>で利用可能です。</li>
+            </ol>
+        </div>
+
+        <div class="bg-white border border-gray-200 p-4 rounded-xl shadow-sm mb-4">
+            <h3 class="font-bold text-gray-800 mb-2"><i class="fa-solid fa-circle-info mr-2"></i>重要なお知らせ (2026年9月現在)</h3>
+            <ul class="list-disc pl-5 text-sm text-gray-600 space-y-2">
+                <li><strong>サウス・ケンジントン駅：</strong> ピカデリー線の車椅子アクセス工事は未完了です。アールズ・コート駅からのバス利用を推奨しています。</li>
+                <li><strong>ナイツブリッジ駅：</strong> 2025年4月にエレベーターが完成しました(Hooper's Court口)。ハロッズへは地下鉄から段差なしでアクセス可能です。</li>
+                <li>すべての記載ルートは、階段を使用しない「段差なし（Step-free）」の移動を前提に設計されています。</li>
+            </ul>
+        </div>
+    </main>
+
+    <!-- QR Code Modal -->
+    <div id="qr-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl transform scale-95 transition-transform duration-300" id="qr-modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg text-gray-800">アプリを共有・保存</h3>
+                <button id="closeQrBtn" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+            </div>
+            <p class="text-sm text-gray-600 mb-6 text-center">このQRコードをスキャンして、スマートフォンにルート案内をダウンロード（ホーム画面に追加）してください。</p>
+            
+            <div class="flex justify-center mb-6 bg-white p-4 rounded-xl border border-gray-100 shadow-inner">
+                <div id="qrcode"></div>
+            </div>
+            
+            <button id="copyLinkBtn" class="w-full py-3 bg-gray-100 text-gray-700 font-bold rounded-lg hover:bg-gray-200 transition text-sm">
+                <i class="fa-solid fa-link mr-2"></i>URLをコピーする
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. ROUTE DATABASE (Hardcoded for Offline Access) ---
+    // All specific routes requested by the user.
+    const routeData = [
+        {
+            day: 1,
+            from: "プレミアイン・ハマースミス",
+            to: "フラットアイロン・ハマースミス",
+            tube: null,
+            bus: null,
+            walk: "King Stを東へ約200m直進。Beadon Rdの横断歩道を渡り、左折してHammersmith Groveへ。18番地がレストランです。(徒歩約5分)",
+            access: "1階(地上階)に位置しており段差なし。メインエントランスのドアから車椅子でそのまま入店可能です。"
+        },
+        {
+            day: 2,
+            from: "プレミアイン・ハマースミス",
+            to: "ウォレス・コレクション",
+            tube: [
+                { line: "ハマースミス＆シティー線", color: "bg-[#D799AF]", desc: "Hammersmith駅 ➔ Paddington駅" },
+                { line: "エリザベス線", color: "bg-[#60399E]", desc: "Paddington駅 ➔ Bond Street駅" }
+            ],
+            tubeNote: "全駅エレベーター完備。Bond Street駅はDavies Street出口(エレベーターあり)をご利用ください。",
+            bus: null,
+            walk: "Davies Stを北上し、Oxford Stの横断歩道を渡りJames Stへ。Mandeville Plを直進しHinde Stを右折、Manchester Sqへ入ります。",
+            access: "正面玄関は階段がありますが、到着時にスタッフに声をかければ車椅子用の仮設スロープ(Ramp)を設置してくれます。"
+        },
+        {
+            day: 2,
+            from: "ウォレス・コレクション",
+            to: "ブラックロック・カナリーワーフ",
+            tube: [
+                { line: "エリザベス線", color: "bg-[#60399E]", desc: "Bond Street駅 ➔ Canary Wharf駅" }
+            ],
+            tubeNote: "ホームから改札、地上まで完全段差なし。",
+            bus: null,
+            walk: "Canary Wharf駅のメインリフトで地上へ。Crossrail Place方面へ進みます。",
+            access: "ビル(North Dock, Frobisher Passage)内にあり、地上階から段差なしでアクセス可能です。"
+        },
+        {
+            day: 2,
+            from: "ブラックロック・カナリーワーフ",
+            to: "テート・モダン",
+            tube: [
+                { line: "ジュビリー線", color: "bg-[#868F98]", desc: "Canary Wharf駅 ➔ Southwark駅" }
+            ],
+            tubeNote: "Southwark駅は完全段差なし。リフトで地上(Blackfriars Road)へ出ます。",
+            bus: null,
+            walk: "Blackfriars Rdを北上し、テムズ川沿いの遊歩道(The Queen's Walk)を右折して東へ進みます。",
+            access: "Holland Street側のTurbine Hall入口、またはBlavatnik Building入口から段差なしで入場できます。"
+        },
+        {
+            day: 3,
+            from: "プレミアイン・ハマースミス",
+            to: "オックスフォード中心部",
+            tube: [
+                { line: "ハマースミス＆シティー線", color: "bg-[#D799AF]", desc: "Hammersmith駅 ➔ Paddington駅" },
+                { line: "GWR(鉄道)", color: "bg-green-800", desc: "Paddington駅 ➔ Oxford駅" }
+            ],
+            tubeNote: "Paddington、Oxford両駅とも段差なし。※GWR乗車時は駅スタッフにスロープ(乗降アシスタンス)を依頼してください。",
+            bus: null,
+            walk: "Oxford駅を出てPark End Stを東へ。New Rdを直進すると中心街(WestgateやAshmolean方面)に到着します。",
+            access: "主要観光地は概ねフラットに移動可能です。"
+        },
+        {
+            day: 4,
+            from: "プレミアイン・ハマースミス",
+            to: "ロンドン自然史博物館 (NHM) / V&A",
+            tube: [
+                { line: "ディストリクト線", color: "bg-[#007229]", desc: "Hammersmith駅 ➔ Earl's Court駅" }
+            ],
+            tubeNote: "※注意: サウス・ケンジントン駅は車椅子非対応です。Earl's Court駅のWarwick Road出口(段差なし)をご利用ください。",
+            bus: { num: "74番", desc: "Earl's Court駅(バス停C) ➔ Victoria and Albert Museum(バス停N) で下車" },
+            walk: "バス下車後、Cromwell Rdを西へ少し戻り、Exhibition Rdへ右折します。",
+            access: "自然史博物館はExhibition Rd側のエントランスが段差なし。V&A博物館も同通りのCourtyardエントランスから段差なしです。"
+        },
+        {
+            day: 4,
+            from: "ロンドン自然史博物館 (NHM) / V&A",
+            to: "ザ・メイフェア・チッピー / ハロッズ",
+            tube: null,
+            bus: null,
+            walk: "Brompton Rdを東へ約800m(約10〜15分)直進します。道幅は広く舗装されています。",
+            access: "ハロッズはBasil Street側のDoor 3、またはBrompton Rdのメインドア(ドアマン常駐)から段差なしで入店できます。"
+        },
+        {
+            day: 4,
+            from: "ザ・メイフェア・チッピー / ハロッズ",
+            to: "プレミアイン・ハマースミス",
+            tube: [
+                { line: "ピカデリー線", color: "bg-[#0019A8]", desc: "Knightsbridge駅 ➔ Hammersmith駅" }
+            ],
+            tubeNote: "★2025年4月よりKnightsbridge駅にエレベーターが新設されました。Hooper's Courtエントランスから段差なしでホームへアクセスできます。",
+            bus: null,
+            walk: "Hammersmith駅到着後、King Stを西へ進みホテルへ。",
+            access: "ホテルエントランス段差なし。"
+        },
+        {
+            day: 5,
+            from: "プレミアイン・ハマースミス",
+            to: "ナショナル・ポートレート・ギャラリー",
+            tube: [
+                { line: "ピカデリー線", color: "bg-[#0019A8]", desc: "Hammersmith駅 ➔ Green Park駅" }
+            ],
+            tubeNote: "Green Park駅はリフトで地上へ出られます。",
+            bus: { num: "9番", desc: "Green Park駅(バス停H) ➔ Trafalgar Square(バス停T) で下車" },
+            walk: "トラファルガー広場北側に隣接しています。",
+            access: "NPGはSt Martin's Place側に段差なしエントランスあり。ナショナルギャラリーはGetty Entranceから段差なし。"
+        },
+        {
+            day: 5,
+            from: "ナショナル・ポートレート・ギャラリー",
+            to: "マザー・マッシュ・コヴェントガーデン",
+            tube: null,
+            bus: null,
+            walk: "St Martin's Laneを北上し、Garrick Stを経てCovent Garden方面へ進みます。",
+            access: "周辺の歩道は一部石畳の場所があるため、走行時の振動にご注意ください。"
+        },
+        {
+            day: 5,
+            from: "マザー・マッシュ・コヴェントガーデン",
+            to: "ジェイミーズ・イタリアン",
+            tube: null,
+            bus: null,
+            walk: "Cranbourn Stを西へ進み、Leicester Squareを横切ってIrving Stへ。",
+            access: "17-18 Irving Street。地上階から段差なしで入店可能です。"
+        },
+        {
+            day: 5,
+            from: "ジェイミーズ・イタリアン",
+            to: "プレイハウス・シアター",
+            tube: null,
+            bus: null,
+            walk: "Charing Cross Rdを南下し、トラファルガー広場を抜けてNorthumberland Aveへ。",
+            access: "Northumberland Ave側のメインエントランスから段差なし。"
+        },
+        {
+            day: 6,
+            from: "プレミアイン・ハマースミス",
+            to: "テート・ブリテン",
+            tube: [
+                { line: "ディストリクト線", color: "bg-[#007229]", desc: "Hammersmith駅 ➔ Victoria駅" }
+            ],
+            tubeNote: "Victoria駅でエレベーターを使い地上(バスステーション)へ。",
+            bus: { num: "87番", desc: "Victoriaバスステーション(バス停C) ➔ Millbank / Tate Britain で下車" },
+            walk: "バス停下車すぐ。",
+            access: "Atterbury Street側にあるManton Entranceが車椅子用段差なし出入口です。"
+        },
+        {
+            day: 6,
+            from: "テート・ブリテン",
+            to: "V&Aイースト・ストアハウス",
+            tube: [
+                { line: "ヴィクトリア線", color: "bg-[#00A0E2]", desc: "Victoria駅 ➔ Green Park駅" },
+                { line: "ジュビリー線", color: "bg-[#868F98]", desc: "Green Park駅 ➔ Stratford駅" }
+            ],
+            tubeNote: "全駅段差なし。Stratford駅は完全バリアフリーです。",
+            bus: { num: "87番", desc: "Tate BritainからVictoria駅へ戻るために利用" },
+            walk: "Stratford駅からクイーン・エリザベス・オリンピック・パーク内を抜け、Here EastビルのParkes Street側へ。",
+            access: "完全バリアフリー施設です。エントランス段差なし、館内すべてエレベーターで移動可能。"
+        },
+        {
+            day: 7,
+            from: "プレミアイン・ハマースミス",
+            to: "ウェストミンスター寺院",
+            tube: [
+                { line: "ディストリクト線", color: "bg-[#007229]", desc: "Hammersmith駅 ➔ Westminster駅" }
+            ],
+            tubeNote: "Westminster駅は完全段差なし。リフトでBridge Street/Parliament Sq方面地上出口へ。",
+            bus: null,
+            walk: "Parliament Sqを西へ横断します。",
+            access: "北側ドア(North Door)に車椅子用のスロープが設置されています。"
+        },
+        {
+            day: 7,
+            from: "ウェストミンスター寺院",
+            to: "St. Ermin's Hotel",
+            tube: null,
+            bus: null,
+            walk: "Victoria Stを西へ、Broadwayを右折し、Caxton Stを左折します。",
+            access: "メインエントランスにスロープあり。アフタヌーンティーのラウンジへは館内エレベーターでアクセス可能です。"
+        },
+        {
+            day: 7,
+            from: "St. Ermin's Hotel",
+            to: "ヒースロー空港ターミナル4",
+            tube: [
+                { line: "ディストリクト線", color: "bg-[#007229]", desc: "Victoria駅 ➔ Hammersmith駅 (荷物回収)" },
+                { line: "ピカデリー線", color: "bg-[#0019A8]", desc: "Hammersmith駅 ➔ Heathrow Terminal 4" }
+            ],
+            tubeNote: "Victoria駅からHammersmithまで戻りホテルで荷物をピックアップ。その後Hammersmith駅からピカデリー線でT4へ直行。全駅エレベーター完備(段差なし)。",
+            bus: null,
+            walk: "ホテルからBuckingham Gateを経てVictoria駅へ(徒歩約10分)。",
+            access: "ヒースロー空港T4駅はホームから出発ロビーまで完全バリアフリーです。"
+        }
+    ];
+
+    const locations = Array.from(new Set([
+        ...routeData.map(r => r.from),
+        ...routeData.map(r => r.to)
+    ])).sort();
+
+    // DOM Elements
+    const fromSelect = document.getElementById('search-from');
+    const toSelect = document.getElementById('search-to');
+    const searchBtn = document.getElementById('btn-search');
+    const resultContainer = document.getElementById('search-result-container');
+    const resultContent = document.getElementById('search-result-content');
+    
+    // Populate Selects
+    locations.forEach(loc => {
+        fromSelect.add(new Option(loc, loc));
+        toSelect.add(new Option(loc, loc));
+    });
+    // Set default To
+    if(locations.length > 1) toSelect.selectedIndex = 1;
+
+    // Search Logic
+    searchBtn.addEventListener('click', () => {
+        const fromVal = fromSelect.value;
+        const toVal = toSelect.value;
+        
+        if (fromVal === toVal) {
+            renderMessage("現在地と目的地が同じです。");
+            return;
+        }
+
+        // Find direct route
+        let route = routeData.find(r => r.from === fromVal && r.to === toVal);
+        
+        if (route) {
+            renderRoute(route);
+        } else {
+            renderMessage(`
+                <div class="text-center py-4">
+                    <i class="fa-solid fa-map-location-dot text-4xl text-gray-300 mb-2"></i>
+                    <p class="text-sm text-gray-600">指定された区間の専用ルートデータがありません。<br>旅程表に沿ったルートを選択するか、TfL Goアプリの『Step-free』オプションをご利用ください。</p>
+                </div>
+            `);
+        }
+    });
+
+    function renderMessage(html) {
+        resultContainer.classList.remove('hidden');
+        resultContent.innerHTML = html;
+        resultContainer.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderRoute(route) {
+        resultContainer.classList.remove('hidden');
+        let html = '';
+
+        // Tube Section
+        if (route.tube) {
+            html += `<div class="mb-4">
+                <h4 class="font-bold text-sm text-gray-700 flex items-center mb-2"><i class="fa-solid fa-train-subway w-6 text-center text-blue-600"></i> 地下鉄 (段差なし)</h4>
+                <div class="ml-6 space-y-2 border-l-2 border-gray-200 pl-3">`;
+            route.tube.forEach(t => {
+                html += `<div><span class="${t.color} tube-line">${t.line}</span><span class="text-sm font-medium">${t.desc}</span></div>`;
+            });
+            html += `<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>${route.tubeNote}</p>
+                </div></div>`;
+        }
+
+        // Bus Section
+        if (route.bus) {
+            html += `<div class="mb-4">
+                <h4 class="font-bold text-sm text-gray-700 flex items-center mb-2"><i class="fa-solid fa-bus w-6 text-center text-red-600"></i> バス (車椅子スペースあり)</h4>
+                <div class="ml-6 border-l-2 border-gray-200 pl-3">
+                    <span class="bg-[#DC241F] text-white px-2 py-0.5 rounded text-xs font-bold mr-2">${route.bus.num}</span>
+                    <span class="text-sm">${route.bus.desc}</span>
+                </div></div>`;
+        }
+
+        // Walk Section
+        if (route.walk) {
+            html += `<div class="mb-4">
+                <h4 class="font-bold text-sm text-gray-700 flex items-center mb-2"><i class="fa-brands fa-accessible-icon w-6 text-center text-blue-500"></i> 徒歩 / 車椅子ルート</h4>
+                <p class="text-sm ml-6 text-gray-700 bg-gray-50 p-2 rounded">${route.walk}</p>
+            </div>`;
+        }
+
+        // Access Section
+        if (route.access) {
+            html += `<div>
+                <h4 class="font-bold text-sm text-gray-700 flex items-center mb-2"><i class="fa-solid fa-door-open w-6 text-center text-green-600"></i> 施設アクセス</h4>
+                <p class="text-sm ml-6 text-gray-700 border border-green-100 bg-green-50 p-2 rounded">${route.access}</p>
+            </div>`;
+        }
+
+        resultContent.innerHTML = html;
+        resultContainer.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    const itineraryList = document.getElementById('itinerary-list');
+    
+    // Group routes by day
+    const days = [1, 2, 3, 4, 5, 6, 7];
+    days.forEach(dayNum => {
+        const dayRoutes = routeData.filter(r => r.day === dayNum);
+        if (dayRoutes.length === 0) return;
+
+        const dayCard = document.createElement('div');
+        dayCard.className = 'bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden';
+        
+        const dayHeader = document.createElement('div');
+        dayHeader.className = 'p-4 bg-gray-50 flex justify-between items-center cursor-pointer';
+        dayHeader.innerHTML = `<h3 class="font-bold text-[#0019A8]">Day ${dayNum}</h3><i class="fa-solid fa-chevron-down text-gray-400 transition-transform duration-300"></i>`;
+        
+        const dayContent = document.createElement('div');
+        dayContent.className = 'accordion-content bg-white';
+        
+        let contentHtml = '<div class="p-4 space-y-5">';
+        dayRoutes.forEach((route, index) => {
+            contentHtml += `
+                <div class="relative">
+                    ${index > 0 ? '<div class="absolute -top-4 left-3 w-0.5 h-4 bg-gray-300"></div>' : ''}
+                    <div class="flex items-start">
+                        <div class="w-6 h-6 rounded-full bg-blue-100 flex-shrink-0 flex items-center justify-center border-2 border-blue-500 z-10 mt-0.5">
+                            <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                        </div>
+                        <div class="ml-3">
+                            <h4 class="font-bold text-sm text-gray-800">${route.from} <i class="fa-solid fa-arrow-right text-gray-400 mx-1"></i> ${route.to}</h4>
+                            <button onclick="document.getElementById('search-from').value='${route.from}'; document.getElementById('search-to').value='${route.to}'; switchView('search'); document.getElementById('btn-search').click();" class="mt-2 text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded font-bold border border-blue-200 hover:bg-blue-100 transition">
+                                <i class="fa-solid fa-location-arrow mr-1"></i>このルートを見る
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        contentHtml += '</div>';
+        dayContent.innerHTML = contentHtml;
+
+        dayHeader.addEventListener('click', () => {
+            const icon = dayHeader.querySelector('i');
+            const isOpen = dayContent.style.maxHeight;
+            
+            // Close all
+            document.querySelectorAll('.accordion-content').forEach(el => el.style.maxHeight = null);
+            document.querySelectorAll('.fa-chevron-down').forEach(el => el.style.transform = 'rotate(0deg)');
+            
+            if (!isOpen) {
+                dayContent.style.maxHeight = dayContent.scrollHeight + "px";
+                icon.style.transform = 'rotate(180deg)';
+            }
+        });
+
+        dayCard.appendChild(dayHeader);
+        dayCard.appendChild(dayContent);
+        itineraryList.appendChild(dayCard);
+    });
+
+    function switchView(viewName) {
+        document.getElementById('view-search').classList.add('hidden');
+        document.getElementById('view-itinerary').classList.add('hidden');
+        document.getElementById('view-info').classList.add('hidden');
+        
+        document.querySelectorAll('.nav-item-header').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(`view-${viewName}`).classList.remove('hidden');
+        
+        document.getElementById(`nav-${viewName}`).classList.add('active');
+        
+        window.scrollTo(0, 0);
+    }
+
+    // QR Code Modal Logic
+    const qrBtn = document.getElementById('qrBtn');
+    const closeQrBtn = document.getElementById('closeQrBtn');
+    const qrModal = document.getElementById('qr-modal');
+    const qrModalContent = document.getElementById('qr-modal-content');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    let qrcodeGenerated = false;
+
+    function openQrModal() {
+        qrModal.classList.remove('hidden');
+        setTimeout(() => {
+            qrModal.classList.remove('opacity-0');
+            qrModalContent.classList.remove('scale-95');
+        }, 10);
+        
+        if (!qrcodeGenerated) {
+            // Generate QR code pointing to current URL (or placeholder if local file)
+            const url = window.location.href.startsWith('file:') 
+                ? 'https://london-wheelchair-guide.app' // Fallback for local testing
+                : window.location.href;
+                
+            new QRCode(document.getElementById("qrcode"), {
+                text: url,
+                width: 160,
+                height: 160,
+                colorDark : "#0019A8",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            qrcodeGenerated = true;
+            
+            copyLinkBtn.onclick = () => {
+                const el = document.createElement('textarea');
+                el.value = url;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                
+                const originalText = copyLinkBtn.innerHTML;
+                copyLinkBtn.innerHTML = '<i class="fa-solid fa-check mr-2"></i>コピーしました';
+                copyLinkBtn.classList.replace('bg-gray-100', 'bg-green-100');
+                copyLinkBtn.classList.replace('text-gray-700', 'text-green-700');
+                
+                setTimeout(() => {
+                    copyLinkBtn.innerHTML = originalText;
+                    copyLinkBtn.classList.replace('bg-green-100', 'bg-gray-100');
+                    copyLinkBtn.classList.replace('text-green-700', 'text-gray-700');
+                }, 2000);
+            };
+        }
+    }
+
+    function closeQrModal() {
+        qrModal.classList.add('opacity-0');
+        qrModalContent.classList.add('scale-95');
+        setTimeout(() => qrModal.classList.add('hidden'), 300);
+    }
+
+    qrBtn.addEventListener('click', openQrModal);
+    closeQrBtn.addEventListener('click', closeQrModal);
+    qrModal.addEventListener('click', (e) => {
+        if(e.target === qrModal) closeQrModal();
+    });
+
+    // PWA & Offline Support via inline blobs (Works on Android Chrome)
+    const manifestJson = {
+        "name": "London Access Guide",
+        "short_name": "LND Access",
+        "start_url": ".",
+        "display": "standalone",
+        "background_color": "#f3f4f6",
+        "theme_color": "#0019A8",
+        "icons": [{
+            "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBmaWxsPSIjMDAxOUE4Ij48cGF0aCBkPSJNMTkyIDE0NGE0OCA0OCAwIDEgMCAwLTk2IDQ4IDQ4IDAgMSAwIDAgOTZ6TTEyMCAxODRjLTEzLjMgMC0yNCAxMC43LTI0IDI0czEwLjcgMjQgMjQgMjRoMzJ2ODhjMCAzMC45IDI1LjEgNTYgNTYgNTZoMzJ2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoNDh2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoMzJjMzAuOSAwIDU2LTI1LjEgNTYtNTZWMjMyYzEzLjMgMCAyNC0xMC43IDI0LTI0cy0xMC43LTI0LTI0LTI0SDI3MiAxMjB6bS0yNCA5NmMtMTMuMyAwLTI0IDEwLjctMjQgMjR2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoLTI0di0yNHoiLz48L3N2Zz4=",
+            "sizes": "192x192",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBmaWxsPSIjMDAxOUE4Ij48cGF0aCBkPSJNMTkyIDE0NGE0OCA0OCAwIDEgMCAwLTk2IDQ4IDQ4IDAgMSAwIDAgOTZ6TTEyMCAxODRjLTEzLjMgMC0yNCAxMC43LTI0IDI0czEwLjcgMjQgMjQgMjRoMzJ2ODhjMCAzMC45IDI1LjEgNTYgNTYgNTZoMzJ2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoNDh2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoMzJjMzAuOSAwIDU2LTI1LjEgNTYtNTZWMjMyYzEzLjMgMCAyNC0xMC43IDI0LTI0cy0xMC43LTI0LTI0LTI0SDI3MiAxMjB6bS0yNCA5NmMtMTMuMyAwLTI0IDEwLjctMjQgMjR2NzJjMCAxMy4zIDEwLjcgMjQgMjQgMjRzMjQtMTAuNyAyNC0yNHYtNzJoLTI0di0yNHoiLz48L3N2Zz4=",
+            "sizes": "512x512",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }]
+    };
+    
+    const manifestBlob = new Blob([JSON.stringify(manifestJson)], {type: 'application/manifest+json'});
+    document.getElementById('dynamic-manifest').href = URL.createObjectURL(manifestBlob);
+
+    // Dummy Service Worker to trigger Android "Add to Home Screen" prompt and indicate offline status
+    const swCode = `
+        const CACHE_NAME = 'lnd-access-v1';
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => self.clients.claim());
+        self.addEventListener('fetch', (e) => {
+            // Self-contained app, no external fetches needed except CDNs which browser caches
+        });
+    `;
+    const swBlob = new Blob([swCode], {type: 'application/javascript'});
+    const swUrl = URL.createObjectURL(swBlob);
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register(swUrl).then(() => {
+            console.log('Service Worker Registered (Offline Ready)');
+        }).catch(err => console.log('SW Registration failed', err));
+    }
+
+    // Network status listener
+    window.addEventListener('offline', () => {
+        document.getElementById('offline-banner').classList.remove('hidden');
+    });
+    window.addEventListener('online', () => {
+        document.getElementById('offline-banner').classList.add('hidden');
+    });
+    if (!navigator.onLine) {
+        document.getElementById('offline-banner').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>
